@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Clients – BuildTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="fw-bold mb-0">Clients</h3>
+  <a href="{{ url_for('clients.add_client') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Add Client
+  </a>
+</div>
+
+<form method="GET" class="card p-3 mb-3">
+  <div class="row g-2">
+    <div class="col-md-5">
+      <input type="text" name="q" class="form-control" placeholder="Search name, company, or email..." value="{{ search }}">
+    </div>
+    <div class="col-md-3">
+      <select name="city" class="form-select">
+        <option value="">All Cities</option>
+        {% for c in cities %}
+          <option value="{{ c.city }}" {% if selected_city == c.city %}selected{% endif %}>{{ c.city }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-dark">Filter</button>
+      <a href="{{ url_for('clients.list_clients') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="card bt-list-card">
+  <div class="table-responsive">
+    <table class="table bt-list-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Client Name</th>
+          <th>Company</th>
+          <th>Contact</th>
+          <th>City / State</th>
+          <th>GSTIN</th>
+          <th class="text-center">Projects</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in clients %}
+        <tr>
+          <td>{{ c.client_id }}</td>
+          <td class="fw-semibold">{{ c.client_name }}</td>
+          <td>{{ c.company_name }}</td>
+          <td>{{ c.phone }}<div class="small text-muted">{{ c.email }}</div></td>
+          <td>{{ c.city }}, {{ c.state }}</td>
+          <td><code>{{ c.gst_number or '-' }}</code></td>
+          <td class="text-center"><span class="pill-badge pill-cyan">{{ c.project_count }}</span></td>
+          <td class="text-end">
+            <div class="action-btn-group">
+              <a href="{{ url_for('clients.edit_client', client_id=c.client_id) }}" class="btn-pill-action btn-pill-edit">
+                <i class="bi bi-pencil"></i><span>Edit</span>
+              </a>
+              <button type="button" class="btn-pill-action btn-pill-delete"
+                      data-bs-toggle="modal" data-bs-target="#deleteConfirmModal"
+                      data-action="{{ url_for('clients.delete_client', client_id=c.client_id) }}"
+                      data-name="{{ c.company_name }}">
+                <i class="bi bi-trash3"></i><span>Delete</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No clients found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

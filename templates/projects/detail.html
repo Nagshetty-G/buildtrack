@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}{{ project.project_name }} – BuildTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <div>
+    <a href="{{ url_for('projects.list_projects') }}" class="text-decoration-none small">&larr; Back to Projects</a>
+    <h3 class="fw-bold mb-0">{{ project.project_name }}</h3>
+    <div class="text-muted small">{{ project.client_company }} &bull; {{ project.location_city }} &bull; {{ project.status }}</div>
+  </div>
+  <a href="{{ url_for('projects.edit_project', project_id=project.project_id) }}" class="btn btn-outline-primary">Edit Project</a>
+</div>
+
+<!-- Project Budget Summary Row -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card kpi-card p-3">
+      <div class="text-muted small">Sanctioned Budget</div>
+      <h5 class="fw-bold mb-0">{{ budget_info.budget | inr }}</h5>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card kpi-card accent-amber p-3">
+      <div class="text-muted small">Actual Spend (Material + Labor)</div>
+      <h5 class="fw-bold mb-0">{{ budget_info.actual_spend | inr }}</h5>
+      <div class="small text-muted">Mat: {{ budget_info.material_spend | inr }} | Labor: {{ budget_info.labor_spend | inr }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card kpi-card accent-green p-3">
+      <div class="text-muted small">Remaining Budget</div>
+      <h5 class="fw-bold mb-0">{{ budget_info.budget_variance | inr }}</h5>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card kpi-card p-3">
+      <div class="text-muted small">Completion</div>
+      <h5 class="fw-bold mb-0">{{ project.completion_pct }}% ({{ project.completed_tasks }}/{{ project.total_tasks }} tasks)</h5>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- 1. Assign Workers (M:N project_workers) -->
+  <div class="col-lg-6">
+    <div class="card p-3 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-people me-1"></i>Assigned Workers</h5>
+      <form method="POST" action="{{ url_for('projects.assign_worker', project_id=project.project_id) }}" class="row g-2 mb-3">
+        <div class="col-md-5">
+          <select name="worker_id" class="form-select form-select-sm" required>
+            <option value="">-- Select Worker --</option>
+            {% for w in all_workers %}
+              <option value="{{ w.worker_id }}">{{ w.full_name }} ({{ w.skill_trade }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <input type="text" name="role_on_site" class="form-control form-control-sm" placeholder="Role on site" required>
+        </div>
+        <div class="col-md-2">
+          <input type="date" name="assigned_date" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-sm btn-primary w-100">Assign</button>
+        </div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Worker</th>
+              <th>Role</th>
+              <th class="text-end">Days</th>
+              <th class="text-end">Earned</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in assigned_workers %}
+            <tr>
+              <td class="fw-semibold">{{ a.worker_name }}<div class="small text-muted">{{ a.skill_trade }}</div></td>
+              <td>{{ a.role_on_site }}</td>
+              <td class="text-end">{{ a.days_worked }}</td>
+              <td class="text-end">{{ a.total_wage_earned | inr }}</td>
+              <td class="text-end">
+                <form method="POST" action="{{ url_for('projects.remove_worker', project_id=project.project_id, assignment_id=a.assignment_id) }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">&times;</button>
+                </form>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-center text-muted py-3">No workers assigned yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Log Material Usage (M:N project_materials + atomic stock deduction) -->
+  <div class="col-lg-6">
+    <div class="card p-3 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-box-seam me-1"></i>Material Usage</h5>
+      <form method="POST" action="{{ url_for('projects.log_material_usage', project_id=project.project_id) }}" class="row g-2 mb-3">
+        <div class="col-md-5">
+          <select name="material_id" class="form-select form-select-sm" required>
+            <option value="">-- Select Material --</option>
+            {% for m in all_materials %}
+              <option value="{{ m.material_id }}">{{ m.material_name }} (Stock: {{ m.stock_qty }} {{ m.unit }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <input type="number" step="0.01" min="0.01" name="quantity_used" class="form-control form-control-sm" placeholder="Qty" required>
+        </div>
+        <div class="col-md-3">
+          <input type="date" name="usage_date" class="form-control form-control-sm" required>
+        </div>
+        <div class="col-md-2">
+          <button type="submit" class="btn btn-sm btn-success w-100">Log</button>
+        </div>
+        <div class="col-12">
+          <input type="text" name="notes" class="form-control form-control-sm" placeholder="Optional notes (e.g., Floor 3 slab casting)">
+        </div>
+      </form>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Material</th>
+              <th class="text-end">Qty</th>
+              <th class="text-end">Cost</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in material_usage %}
+            <tr>
+              <td class="fw-semibold">{{ u.material_name }}<div class="small text-muted">{{ u.notes or '' }}</div></td>
+              <td class="text-end">{{ u.quantity_used }} {{ u.unit }}</td>
+              <td class="text-end">{{ u.line_total | inr }}</td>
+              <td>{{ u.usage_date }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No material usage logged yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Project Tasks -->
+  <div class="col-lg-12">
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h5 class="fw-bold mb-0"><i class="bi bi-list-check me-1"></i>Project Tasks</h5>
+        <a href="{{ url_for('tasks.add_task') }}" class="btn btn-sm btn-outline-primary">+ Add Task</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Task</th>
+              <th>Assigned Worker</th>
+              <th>Priority</th>
+              <th>Status</th>
+              <th>Due Date</th>
+              <th class="text-end">Progress</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in tasks %}
+            <tr>
+              <td class="fw-semibold">{{ t.task_name }}</td>
+              <td>{{ t.worker_name }}</td>
+              <td><span class="badge bg-secondary">{{ t.priority }}</span></td>
+              <td>{{ t.status }}</td>
+              <td>{{ t.due_date }}</td>
+              <td class="text-end">{{ t.progress_pct }}%</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-3">No tasks added for this project yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

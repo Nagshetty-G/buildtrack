@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}BuildTrack – Construction Project &amp; Resource Management{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  <script>
+    (function () {
+      const saved = localStorage.getItem("bt-theme") || "light";
+      document.documentElement.setAttribute("data-theme", saved);
+    })();
+  </script>
+</head>
+<body>
+  {% include "partials/intro.html" %}
+  <!-- Mobile Top Bar (visible only on small screens) -->
+  <header class="mobile-topbar d-lg-none d-flex align-items-center justify-content-between px-3 py-2">
+    <a class="navbar-brand text-white fw-bold text-decoration-none" href="{{ url_for('dashboard.index') }}">
+      <i class="bi bi-building-gear me-2 brand-accent"></i>Build<span class="brand-accent">Track</span>
+    </a>
+    <button class="btn btn-sm btn-outline-light" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebarNav">
+      <i class="bi bi-list fs-5"></i>
+    </button>
+  </header>
+
+  <div class="app-shell">
+    <!-- Left Sidebar (Fixed on desktop, Offcanvas drawer on mobile) -->
+    <aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebarNav">
+      <div class="sidebar-header d-flex align-items-center justify-content-between px-3 py-3">
+        <a class="sidebar-brand text-decoration-none" href="{{ url_for('dashboard.index') }}">
+          <i class="bi bi-building-gear me-2 brand-accent"></i>Build<span class="brand-accent">Track</span>
+        </a>
+        <button type="button" class="btn-close btn-close-white d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebarNav"></button>
+      </div>
+
+      <nav class="sidebar-nav flex-grow-1 px-2 py-2">
+        <a class="sidebar-link {% if request.blueprint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard.index') }}">
+          <i class="bi bi-speedometer2"></i><span>Dashboard</span>
+        </a>
+        <a class="sidebar-link {% if request.blueprint == 'projects' %}active{% endif %}" href="{{ url_for('projects.list_projects') }}">
+          <i class="bi bi-kanban"></i><span>Projects</span>
+        </a>
+        <a class="sidebar-link {% if request.blueprint == 'clients' %}active{% endif %}" href="{{ url_for('clients.list_clients') }}">
+          <i class="bi bi-briefcase"></i><span>Clients</span>
+        </a>
+        <a class="sidebar-link {% if request.blueprint == 'workers' %}active{% endif %}" href="{{ url_for('workers.list_workers') }}">
+          <i class="bi bi-people"></i><span>Workers</span>
+        </a>
+        <a class="sidebar-link {% if request.blueprint == 'materials' %}active{% endif %}" href="{{ url_for('materials.list_materials') }}">
+          <i class="bi bi-box-seam"></i><span>Materials</span>
+        </a>
+        <a class="sidebar-link {% if request.blueprint == 'tasks' %}active{% endif %}" href="{{ url_for('tasks.list_tasks') }}">
+          <i class="bi bi-list-check"></i><span>Tasks</span>
+        </a>
+        <a class="sidebar-link {% if request.blueprint == 'suppliers' %}active{% endif %}" href="{{ url_for('suppliers.list_suppliers') }}">
+          <i class="bi bi-truck"></i><span>Suppliers</span>
+        </a>
+      </nav>
+
+      <!-- Bottom User Profile, Theme & Logout -->
+      <div class="sidebar-footer p-3 d-flex flex-column gap-2">
+        {% if session.get("user_name") %}
+        <div id="sidebarProfileCard"
+             class="sidebar-user d-flex align-items-center gap-2 px-2 py-2 rounded-3"
+             role="button"
+             tabindex="0"
+             data-bs-toggle="modal"
+             data-bs-target="#profileModal"
+             title="Open Profile Settings">
+          <div id="sidebarAvatar" class="sidebar-avatar">{{ session.get("user_name")[0] | upper }}</div>
+          <div class="overflow-hidden flex-grow-1">
+            <div id="sidebarUserName" class="small fw-semibold text-white text-truncate" data-default="{{ session.get('user_name') }}">{{ session.get("user_name") }}</div>
+            <div id="sidebarUserRole" class="text-white-50 text-truncate" style="font-size: 0.72rem;" data-default="{{ session.get('user_role', 'Project Manager') }}">{{ session.get("user_role", "Project Manager") }}</div>
+          </div>
+          <i class="bi bi-chevron-right text-white-50 small ms-auto"></i>
+        </div>
+        {% endif %}
+        <button id="themeToggleBtn" class="btn btn-sm btn-outline-light w-100 d-flex align-items-center justify-content-center gap-2 rounded-pill" type="button" title="Toggle Theme">
+          <i class="bi bi-moon-stars-fill" id="themeToggleIcon"></i>
+          <span>Toggle Theme</span>
+        </button>
+        {% if session.get("user_id") %}
+        <a href="{{ url_for('auth.logout') }}" class="btn btn-sm btn-outline-danger w-100 d-flex align-items-center justify-content-center gap-2 rounded-pill">
+          <i class="bi bi-box-arrow-right"></i>
+          <span>Sign Out</span>
+        </a>
+        {% endif %}
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content flex-grow-1 px-4 py-4">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% if error_title %}
+        <div class="card p-5 text-center">
+          <h2 class="text-danger">{{ error_title }}</h2>
+          <p class="text-muted">{{ error_msg }}</p>
+          <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Return to Dashboard</a>
+        </div>
+      {% else %}
+        {% block content %}{% endblock %}
+      {% endif %}
+    </main>
+  </div>
+
+  <!-- Project Manager Profile Modal -->
+  <div class="modal fade" id="profileModal" tabindex="-1" aria-labelledby="profileModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content profile-modal-content border-0 shadow-lg">
+        <div class="modal-header profile-modal-header border-0 pb-2">
+          <div class="d-flex align-items-center gap-3">
+            <div class="profile-avatar-lg">
+              <span id="profileModalAvatar">{{ (session.get("user_name") or "B")[0] | upper }}</span>
+              <span class="profile-online-dot" title="Online"></span>
+            </div>
+            <div>
+              <h5 class="modal-title fw-bold mb-0" id="profileModalLabel">Project Manager Profile</h5>
+              <div class="small text-muted">Customize your workspace identity &amp; preferences</div>
+            </div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <form id="profileForm">
+          <div class="modal-body pt-2">
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold" for="profileFullName">Full Name</label>
+                <input type="text" id="profileFullName" class="form-control" required
+                       value="{{ session.get('user_name', 'BuildTrack Admin') }}" placeholder="BuildTrack Admin">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold" for="profileRole">Role</label>
+                <input type="text" id="profileRole" class="form-control" required
+                       value="{{ session.get('user_role', 'Project Manager') }}" placeholder="Project Manager">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold" for="profileEmail">Email</label>
+                <input type="email" id="profileEmail" class="form-control" placeholder="admin@buildtrack.in">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold" for="profilePhone">Phone</label>
+                <input type="text" id="profilePhone" class="form-control" placeholder="+91 98765 43210">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold" for="profileCity">Site / City</label>
+                <input type="text" id="profileCity" class="form-control" placeholder="e.g., Bengaluru / Mumbai">
+              </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
+              <a href="{{ url_for('dashboard.index') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                <i class="bi bi-speedometer2 me-1"></i>Go to Dashboard
+              </a>
+              <button type="button" id="modalThemeToggleBtn" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <i class="bi bi-moon-stars me-1"></i>Toggle Theme
+              </button>
+            </div>
+          </div>
+          <div class="modal-footer border-0 pt-0">
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-semibold">
+              <i class="bi bi-check2-circle me-1"></i>Save Profile
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white">
+          <h5 class="modal-title"><i class="bi bi-exclamation-triangle me-2"></i>Confirm Deletion</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          Are you sure you want to delete <strong id="deleteItemName">this record</strong>?
+          <div class="text-muted small mt-2">
+            If other records depend on it (Foreign Key RESTRICT), the database will safely block deletion.
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <form id="deleteConfirmForm" method="POST" action="">
+            <button type="submit" class="btn btn-danger">Yes, Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+<!-- Floating BuildTrack Copilot Widget -->
+  <button id="chatToggleBtn" class="chat-fab shadow-lg" type="button" title="Ask BuildTrack Copilot" aria-expanded="false">
+    <i class="bi bi-chat-dots-fill chat-fab-icon-open fs-4"></i>
+    <i class="bi bi-x-lg chat-fab-icon-close fs-4"></i>
+  </button>
+
+  <div id="chatWidget" class="chat-widget card shadow-lg d-none">
+    <div class="chat-header d-flex justify-content-between align-items-center px-3 py-3">
+      <div class="d-flex align-items-center gap-2">
+        <span class="chat-ai-avatar"><i class="bi bi-building-gear"></i></span>
+        <div>
+          <div class="fw-bold text-white lh-sm" style="font-size: 0.94rem;">BuildTrack <span class="brand-accent">Copilot</span></div>
+          <div class="text-white-50 d-flex align-items-center gap-1" style="font-size: 0.72rem;">
+            <span class="chat-status-dot"></span>Site &amp; SQL Assistant
+          </div>
+        </div>
+      </div>
+      <button id="chatCloseBtn" type="button" class="chat-close-btn" aria-label="Close Assistant">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <div id="chatMessages" class="chat-messages p-3">
+      <div class="chat-bubble bot">Hi! Ask me about budgets, low-stock materials, overdue tasks, workers, or any project/city.</div>
+    </div>
+    <div class="chat-chips px-3 py-2 d-flex flex-wrap gap-1">
+      <button type="button" class="btn btn-xs chat-chip">Budget summary</button>
+      <button type="button" class="btn btn-xs chat-chip">Low stock</button>
+      <button type="button" class="btn btn-xs chat-chip">Overdue tasks</button>
+      <button type="button" class="btn btn-xs chat-chip">Available workers</button>
+    </div>
+    <form id="chatForm" class="chat-input-bar p-2 px-3">
+      <div class="chat-input-capsule d-flex align-items-center gap-2">
+        <input id="chatInput" type="text" class="form-control form-control-sm chat-input-pill" placeholder="Ask about sites, stock, budgets..." autocomplete="off">
+        <button type="submit" class="btn btn-sm chat-send-btn" title="Send"><i class="bi bi-send-fill"></i></button>
+      </div>
+    </form>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

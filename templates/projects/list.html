@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Projects – BuildTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="fw-bold mb-0">Construction Projects</h3>
+  <a href="{{ url_for('projects.add_project') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>New Project
+  </a>
+</div>
+
+<form method="GET" class="card p-3 mb-3">
+  <div class="row g-2">
+    <div class="col-md-5">
+      <input type="text" name="q" class="form-control" placeholder="Search project, client, or city..." value="{{ search }}">
+    </div>
+    <div class="col-md-3">
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if selected_status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-dark">Filter</button>
+      <a href="{{ url_for('projects.list_projects') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="card bt-list-card">
+  <div class="table-responsive">
+    <table class="table bt-list-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Client</th>
+          <th>City</th>
+          <th class="text-end">Budget</th>
+          <th>Status</th>
+          <th style="width: 150px;">Progress</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in projects %}
+        <tr>
+          <td>
+            <a href="{{ url_for('projects.project_detail', project_id=p.project_id) }}" class="fw-bold text-decoration-none">
+              {{ p.project_name }}
+            </a>
+            <div class="small text-muted">{{ p.start_date }} to {{ p.end_date }}</div>
+          </td>
+          <td>{{ p.client_company }}<div class="small text-muted">{{ p.worker_count }} workers &bull; {{ p.completed_tasks }}/{{ p.total_tasks }} tasks</div></td>
+          <td>{{ p.location_city }}</td>
+          <td class="text-end fw-semibold">{{ p.budget | inr }}</td>
+          <td>
+            <span class="pill-badge {% if p.status == 'Completed' %}pill-green{% elif p.status == 'In Progress' %}pill-blue{% elif p.status == 'On Hold' %}pill-amber{% elif p.status == 'Cancelled' %}pill-red{% else %}pill-slate{% endif %}">
+              {{ p.status }}
+            </span>
+          </td>
+          <td>
+            <div class="bt-progress-wrap">
+              <div class="bt-progress-track">
+                <div class="bt-progress-fill" data-progress="{{ p.completion_pct }}"></div>
+              </div>
+              <span class="bt-progress-label">{{ p.completion_pct }}%</span>
+            </div>
+          </td>
+          <td class="text-end">
+            <div class="action-btn-group">
+              <a href="{{ url_for('projects.project_detail', project_id=p.project_id) }}" class="btn-pill-action btn-pill-manage">
+                <i class="bi bi-sliders"></i><span>Manage</span>
+              </a>
+              <a href="{{ url_for('projects.edit_project', project_id=p.project_id) }}" class="btn-pill-action btn-pill-edit">
+                <i class="bi bi-pencil"></i><span>Edit</span>
+              </a>
+              <button type="button" class="btn-pill-action btn-pill-delete"
+                      data-bs-toggle="modal" data-bs-target="#deleteConfirmModal"
+                      data-action="{{ url_for('projects.delete_project', project_id=p.project_id) }}"
+                      data-name="{{ p.project_name }}">
+                <i class="bi bi-trash3"></i><span>Delete</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No projects found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

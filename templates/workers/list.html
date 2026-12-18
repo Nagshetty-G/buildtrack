@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Workers – BuildTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="fw-bold mb-0">Workers</h3>
+  <a href="{{ url_for('workers.add_worker') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Add Worker
+  </a>
+</div>
+
+<form method="GET" class="card p-3 mb-3">
+  <div class="row g-2">
+    <div class="col-md-4">
+      <input type="text" name="q" class="form-control" placeholder="Search name, trade, or city..." value="{{ search }}">
+    </div>
+    <div class="col-md-3">
+      <select name="trade" class="form-select">
+        <option value="">All Trades</option>
+        {% for t in trades %}
+          <option value="{{ t.skill_trade }}" {% if selected_trade == t.skill_trade %}selected{% endif %}>{{ t.skill_trade }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if selected_status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-dark">Filter</button>
+      <a href="{{ url_for('workers.list_workers') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="card bt-list-card">
+  <div class="table-responsive">
+    <table class="table bt-list-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Full Name</th>
+          <th>Skill Trade</th>
+          <th>Phone</th>
+          <th>City</th>
+          <th class="text-end">Daily Wage</th>
+          <th class="text-center">Exp (Yrs)</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for w in workers %}
+        <tr>
+          <td>{{ w.worker_id }}</td>
+          <td class="fw-semibold">{{ w.full_name }}</td>
+          <td>{{ w.skill_trade }}</td>
+          <td>{{ w.phone }}</td>
+          <td>{{ w.city }}</td>
+          <td class="text-end">{{ w.daily_wage | inr }}</td>
+          <td class="text-center">{{ w.experience_years }}</td>
+          <td>
+            <span class="pill-badge {% if w.status == 'Available' %}pill-green{% elif w.status == 'Assigned' %}pill-blue{% else %}pill-amber{% endif %}">
+              {{ w.status }}
+            </span>
+          </td>
+          <td class="text-end">
+            <div class="action-btn-group">
+              <a href="{{ url_for('workers.edit_worker', worker_id=w.worker_id) }}" class="btn-pill-action btn-pill-edit">
+                <i class="bi bi-pencil"></i><span>Edit</span>
+              </a>
+              <button type="button" class="btn-pill-action btn-pill-delete"
+                      data-bs-toggle="modal" data-bs-target="#deleteConfirmModal"
+                      data-action="{{ url_for('workers.delete_worker', worker_id=w.worker_id) }}"
+                      data-name="{{ w.full_name }}">
+                <i class="bi bi-trash3"></i><span>Delete</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-center text-muted py-4">No workers found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

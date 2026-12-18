@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Materials – BuildTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="fw-bold mb-0">Materials &amp; Inventory</h3>
+  <a href="{{ url_for('materials.add_material') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Add Material
+  </a>
+</div>
+
+<form method="GET" class="card p-3 mb-3">
+  <div class="row g-2 align-items-center">
+    <div class="col-md-4">
+      <input type="text" name="q" class="form-control" placeholder="Search material, category, or supplier..." value="{{ search }}">
+    </div>
+    <div class="col-md-3">
+      <select name="category" class="form-select">
+        <option value="">All Categories</option>
+        {% for c in categories %}
+          <option value="{{ c.category }}" {% if selected_category == c.category %}selected{% endif %}>{{ c.category }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="low_stock" value="1" id="lowStockChk" {% if low_stock_only %}checked{% endif %}>
+        <label class="form-check-label" for="lowStockChk">Low Stock Only</label>
+      </div>
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-dark">Filter</button>
+      <a href="{{ url_for('materials.list_materials') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="card bt-list-card">
+  <div class="table-responsive">
+    <table class="table bt-list-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Material</th>
+          <th>Category</th>
+          <th>Unit</th>
+          <th class="text-end">Unit Price</th>
+          <th class="text-end">Stock Qty</th>
+          <th class="text-end">Reorder Level</th>
+          <th>Supplier</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in materials %}
+        <tr class="{% if m.stock_qty <= m.reorder_level %}table-warning{% endif %}">
+          <td class="fw-semibold">
+            {{ m.material_name }}
+            {% if m.stock_qty <= m.reorder_level %}
+              <span class="pill-badge pill-red ms-1">Low Stock</span>
+            {% endif %}
+          </td>
+          <td>{{ m.category }}</td>
+          <td>{{ m.unit }}</td>
+          <td class="text-end">{{ m.unit_price | inr }}</td>
+          <td class="text-end fw-bold">{{ m.stock_qty }}</td>
+          <td class="text-end">{{ m.reorder_level }}</td>
+          <td>{{ m.supplier_name }}</td>
+          <td class="text-end">
+            <div class="action-btn-group">
+              <a href="{{ url_for('materials.edit_material', material_id=m.material_id) }}" class="btn-pill-action btn-pill-edit">
+                <i class="bi bi-pencil"></i><span>Edit</span>
+              </a>
+              <button type="button" class="btn-pill-action btn-pill-delete"
+                      data-bs-toggle="modal" data-bs-target="#deleteConfirmModal"
+                      data-action="{{ url_for('materials.delete_material', material_id=m.material_id) }}"
+                      data-name="{{ m.material_name }}">
+                <i class="bi bi-trash3"></i><span>Delete</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No materials found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

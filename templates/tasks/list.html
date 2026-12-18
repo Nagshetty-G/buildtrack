@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Tasks – BuildTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="fw-bold mb-0">Project Tasks</h3>
+  <a href="{{ url_for('tasks.add_task') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Add Task
+  </a>
+</div>
+
+<form method="GET" class="card p-3 mb-3">
+  <div class="row g-2 align-items-center">
+    <div class="col-md-3">
+      <input type="text" name="q" class="form-control" placeholder="Search task or project..." value="{{ search }}">
+    </div>
+    <div class="col-md-3">
+      <select name="project_id" class="form-select">
+        <option value="">All Projects</option>
+        {% for p in projects %}
+          <option value="{{ p.project_id }}" {% if selected_project == (p.project_id | string) %}selected{% endif %}>{{ p.project_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        {% for s in statuses %}
+          <option value="{{ s }}" {% if selected_status == s %}selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="overdue" value="1" id="overdueChk" {% if overdue_only %}checked{% endif %}>
+        <label class="form-check-label" for="overdueChk">Overdue Only</label>
+      </div>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-dark">Filter</button>
+      <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="card bt-list-card">
+  <div class="table-responsive">
+    <table class="table bt-list-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Task</th>
+          <th>Project</th>
+          <th>Assigned Worker</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Due Date</th>
+          <th>Progress</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in tasks %}
+        <tr class="{% if t.is_overdue %}table-danger{% endif %}">
+          <td class="fw-semibold">
+            {{ t.task_name }}
+            {% if t.is_overdue %}<span class="pill-badge pill-red ms-1">Overdue</span>{% endif %}
+          </td>
+          <td>{{ t.project_name }}</td>
+          <td>{{ t.worker_name }}</td>
+          <td>
+            <span class="pill-badge {% if t.priority == 'Critical' %}pill-red{% elif t.priority == 'High' %}pill-amber{% elif t.priority == 'Medium' %}pill-blue{% else %}pill-slate{% endif %}">
+              {{ t.priority }}
+            </span>
+          </td>
+          <td>
+            <span class="pill-badge {% if t.status == 'Completed' %}pill-green{% elif t.status == 'In Progress' %}pill-blue{% elif t.status == 'Delayed' %}pill-red{% else %}pill-slate{% endif %}">
+              {{ t.status }}
+            </span>
+          </td>
+          <td>{{ t.due_date }}</td>
+          <td>{{ t.progress_pct }}%</td>
+          <td class="text-end">
+            <div class="action-btn-group">
+              <a href="{{ url_for('tasks.edit_task', task_id=t.task_id) }}" class="btn-pill-action btn-pill-edit">
+                <i class="bi bi-pencil"></i><span>Edit</span>
+              </a>
+              <button type="button" class="btn-pill-action btn-pill-delete"
+                      data-bs-toggle="modal" data-bs-target="#deleteConfirmModal"
+                      data-action="{{ url_for('tasks.delete_task', task_id=t.task_id) }}"
+                      data-name="{{ t.task_name }}">
+                <i class="bi bi-trash3"></i><span>Delete</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No tasks found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

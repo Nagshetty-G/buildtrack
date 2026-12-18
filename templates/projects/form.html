@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if mode == 'edit' else 'Add' }} Project – BuildTrack{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <h4 class="fw-bold mb-3">{{ 'Edit Project' if mode == 'edit' else 'Create New Project' }}</h4>
+      <form method="POST">
+        <div class="row g-3">
+          <div class="col-md-8">
+            <label class="form-label">Project Name *</label>
+            <input type="text" name="project_name" class="form-control" required value="{{ project.project_name or '' }}">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Location City *</label>
+            <input type="text" name="location_city" class="form-control" required value="{{ project.location_city or '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Client *</label>
+            <select name="client_id" class="form-select" required>
+              <option value="">-- Select Client --</option>
+              {% for c in clients %}
+                <option value="{{ c.client_id }}" {% if (project.client_id | string) == (c.client_id | string) %}selected{% endif %}>
+                  {{ c.company_name }} ({{ c.client_name }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Budget (INR) *</label>
+            <input type="number" step="0.01" min="1" name="budget" class="form-control" required value="{{ project.budget or '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Start Date *</label>
+            <input type="date" name="start_date" class="form-control" required value="{{ project.start_date or '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">End Date *</label>
+            <input type="date" name="end_date" class="form-control" required value="{{ project.end_date or '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Status *</label>
+            <select name="status" class="form-select" required>
+              {% for s in statuses %}
+                <option value="{{ s }}" {% if (project.status or 'Planning') == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Completion % (0–100)</label>
+            <input type="number" min="0" max="100" name="completion_pct" class="form-control" required value="{{ project.completion_pct if project.completion_pct is not none else 0 }}">
+          </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary">Save Project</button>
+          <a href="{{ url_for('projects.list_projects') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

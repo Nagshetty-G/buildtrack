@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if mode == 'edit' else 'Add' }} Task – BuildTrack{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="card p-4">
+      <h4 class="fw-bold mb-3">{{ 'Edit Task' if mode == 'edit' else 'Create New Task' }}</h4>
+      <form method="POST">
+        <div class="row g-3">
+          <div class="col-md-12">
+            <label class="form-label">Task Name *</label>
+            <input type="text" name="task_name" class="form-control" required value="{{ task.task_name or '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Project *</label>
+            <select name="project_id" class="form-select" required>
+              <option value="">-- Select Project --</option>
+              {% for p in projects %}
+                <option value="{{ p.project_id }}" {% if (task.project_id | string) == (p.project_id | string) %}selected{% endif %}>
+                  {{ p.project_name }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Assigned Worker</label>
+            <select name="assigned_worker_id" class="form-select">
+              <option value="">-- Unassigned --</option>
+              {% for w in workers %}
+                <option value="{{ w.worker_id }}" {% if (task.assigned_worker_id | string) == (w.worker_id | string) %}selected{% endif %}>
+                  {{ w.full_name }} ({{ w.skill_trade }})
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Priority</label>
+            <select name="priority" class="form-select">
+              {% for pr in priorities %}
+                <option value="{{ pr }}" {% if (task.priority or 'Medium') == pr %}selected{% endif %}>{{ pr }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+              {% for s in statuses %}
+                <option value="{{ s }}" {% if (task.status or 'Pending') == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label">Progress % (0–100)</label>
+            <input type="number" min="0" max="100" name="progress_pct" class="form-control" required value="{{ task.progress_pct if task.progress_pct is not none else 0 }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Start Date *</label>
+            <input type="date" name="start_date" class="form-control" required value="{{ task.start_date or '' }}">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Due Date *</label>
+            <input type="date" name="due_date" class="form-control" required value="{{ task.due_date or '' }}">
+          </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary">Save Task</button>
+          <a href="{{ url_for('tasks.list_tasks') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

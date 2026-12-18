@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Suppliers – BuildTrack{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="fw-bold mb-0">Suppliers</h3>
+  <a href="{{ url_for('suppliers.add_supplier') }}" class="btn btn-primary">
+    <i class="bi bi-plus-lg me-1"></i>Add Supplier
+  </a>
+</div>
+
+<form method="GET" class="card p-3 mb-3">
+  <div class="row g-2">
+    <div class="col-md-5">
+      <input type="text" name="q" class="form-control" placeholder="Search supplier, contact, or email..." value="{{ search }}">
+    </div>
+    <div class="col-md-3">
+      <select name="city" class="form-select">
+        <option value="">All Cities</option>
+        {% for c in cities %}
+          <option value="{{ c.city }}" {% if selected_city == c.city %}selected{% endif %}>{{ c.city }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4 d-flex gap-2">
+      <button type="submit" class="btn btn-dark">Filter</button>
+      <a href="{{ url_for('suppliers.list_suppliers') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="card bt-list-card">
+  <div class="table-responsive">
+    <table class="table bt-list-table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Supplier Name</th>
+          <th>Contact Person</th>
+          <th>City</th>
+          <th>Rating</th>
+          <th class="text-center">Materials</th>
+          <th class="text-end">Total Paid</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in suppliers %}
+        <tr>
+          <td>{{ s.supplier_id }}</td>
+          <td class="fw-semibold">{{ s.supplier_name }}<div class="small text-muted">GST: {{ s.gst_number or '-' }}</div></td>
+          <td>{{ s.contact_person }}<div class="small text-muted">{{ s.phone }} &bull; {{ s.email }}</div></td>
+          <td>{{ s.city }}</td>
+          <td><span class="pill-badge pill-amber">{{ s.rating }} / 5.0</span></td>
+          <td class="text-center">{{ s.material_count }}</td>
+          <td class="text-end fw-semibold">{{ s.total_paid | inr }}</td>
+          <td class="text-end">
+            <div class="action-btn-group">
+              <a href="{{ url_for('suppliers.edit_supplier', supplier_id=s.supplier_id) }}" class="btn-pill-action btn-pill-edit">
+                <i class="bi bi-pencil"></i><span>Edit</span>
+              </a>
+              <button type="button" class="btn-pill-action btn-pill-delete"
+                      data-bs-toggle="modal" data-bs-target="#deleteConfirmModal"
+                      data-action="{{ url_for('suppliers.delete_supplier', supplier_id=s.supplier_id) }}"
+                      data-name="{{ s.supplier_name }}">
+                <i class="bi bi-trash3"></i><span>Delete</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No suppliers found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
