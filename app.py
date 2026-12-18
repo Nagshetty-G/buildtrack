@@ -3,6 +3,7 @@ app.py - Main entry point for BuildTrack (Construction Project & Resource Manage
 Registers all modular Flask Blueprints and custom INR currency formatting filters.
 """
 
+import os
 from datetime import timedelta
 from typing import Any
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
@@ -47,7 +48,12 @@ def format_inr(value: Any) -> str:
 
 
 def create_app():
-    app = Flask(__name__)
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    app = Flask(
+        __name__,
+        template_folder=os.path.join(base_dir, "templates"),
+        static_folder=os.path.join(base_dir, "static"),
+    )
     app.config.from_object(Config)
     app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
 
@@ -83,6 +89,15 @@ def create_app():
             error_title="404 - Page Not Found",
             error_msg="The requested page does not exist.",
         ), 404
+
+    @app.errorhandler(500)
+    def server_error(error: Exception):
+        app.logger.exception("Unhandled server error: %s", error)
+        return render_template(
+            "base.html",
+            error_title="500 - Server Error",
+            error_msg=f"An internal error occurred: {type(error).__name__}: {error}",
+        ), 500
 
     return app
 

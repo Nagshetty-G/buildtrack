@@ -41,9 +41,11 @@ def warmup_pool_async() -> None:
 def _get_pool():
     global _pool
     if _pool is None:
+        if not Config.DATABASE_URL:
+            raise RuntimeError("DATABASE_URL environment variable is not set.")
         _pool = pool.ThreadedConnectionPool(
             minconn=1,
-            maxconn=6,
+            maxconn=4,
             dsn=Config.DATABASE_URL,
             connect_timeout=10,
             keepalives=1,
